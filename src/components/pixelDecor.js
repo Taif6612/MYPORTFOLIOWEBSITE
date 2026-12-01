@@ -41,4 +41,19 @@ export function decorate({ box, cyl, statics, C }) {
 
   // floor, front of the retro table: a round pouf in the rug's terracotta with a cream band
   cyl(0.3, 0.3, 0.26, C.rugEdge, -1.85, 0.13, 2.6, statics, 12); cyl(0.305, 0.305, 0.06, C.cream, -1.85, 0.14, 2.6, statics, 12); cyl(0.26, 0.26, 0.02, C.rug, -1.85, 0.265, 2.6, statics, 12);
+
+  // wall surface: a picture rail on both walls and faint panel joints between it and the skirting, a light switch by the
+  // front edge of the left wall, and a socket under the desk with its cable climbing to the desk top
+  { const R = 1.95, rail = "#6f62a6", joint = "#4f4679";
+    box(0.03, 0.05, 6, rail, -2.985, R, 0); box(6, 0.05, 0.03, rail, 0, R, -2.985);
+    for (let z = -2.1; z < 3; z += 0.9) box(0.012, R - 0.25, 0.015, joint, -2.995, (R + 0.22) / 2, z);
+    for (let x = -2.1; x < 3; x += 0.9) box(0.015, R - 0.25, 0.012, joint, x, (R + 0.22) / 2, -2.995);
+    box(0.02, 0.16, 0.1, C.cream, -2.99, 1.5, 2.75); box(0.02, 0.05, 0.025, "#cfc6b0", -2.98, 1.5, 2.75); // switch
+    box(0.1, 0.1, 0.02, C.cream, 0.45, 0.36, -2.99); box(0.04, 0.03, 0.02, C.ink, 0.45, 0.36, -2.98); // socket
+    box(0.02, 1.1, 0.02, "#22242b", 0.45, 0.92, -2.97); // its cable, up behind the desk
+  }
+
+  // floor, lived-in: a sock by the futon's foot and a canvas tote slumped beside its head
+  box(0.1, 0.03, 0.24, C.cream, 1.4, 0.015, 2.85).rotation.y = 0.5; box(0.1, 0.035, 0.05, C.red, 1.47, 0.018, 2.74).rotation.y = 0.5;
+  { const b = box(0.36, 0.28, 0.14, "#b59a72", 1.4, 0.14, 0.8); b.rotation.set(0.25, -0.3, 0); box(0.03, 0.18, 0.03, "#8a7356", 1.4, 0.36, 0.78).rotation.set(0.25, -0.3, 0); }
 }

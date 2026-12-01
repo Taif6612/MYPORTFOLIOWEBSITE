@@ -54,6 +54,7 @@ export async function buildStreet({ scene, grad, G, front, right, light, pause =
   const XL = -128, XR = 46, SX0 = right + 3.05, SX1 = SX0 + 9, SZ0 = -43.4; // main road extent (both ends off-screen, so traffic never vanishes in view); the side road runs on to the water
   const BAYS = [-25.15, -21.25, -17.35, -13.45, -9.55, -5.65, -1.75]; // bay centres, 3.9 apart
   const S = kit(), SG = kit(), P = kit(); // static lit, static glow, light pools on the ground
+  const pool = (rad, x, y, z, seg = 14) => { P.cyl(rad * 1.22, 0.02, "#c89a60", x, y - 0.01, z, "y", seg + 4); P.cyl(rad, 0.02, "#ffcf87", x, y, z, "y", seg); P.cyl(rad * 0.5, 0.02, "#ffe2b0", x, y + 0.01, z, "y", 10); }; // stepped falloff: the haze stacks toward the lamp
 
   // roads and pavements
   S.box(XR - XL, 0.1, NB1 - BAY0, ASPHALT, (XL + XR) / 2, G + 0.05, (BAY0 + NB1) / 2);
@@ -70,14 +71,24 @@ export async function buildStreet({ scene, grad, G, front, right, light, pause =
   for (let z = SZ0 + 2; z < BAY0 - 2; z += 4) S.box(0.2, 0.02, 1.8, MARK, (SX0 + SX1) / 2, G + 0.11, z);
   S.box(SX1 - SX0 - 0.6, 0.02, 0.3, MARK, (SX0 + SX1) / 2, G + 0.11, BAY0 - 0.6);
 
+  // kerbs (a darker stone edge where the pavement meets the road), drains along them, a few manholes, slab joints, worn patches
+  const KERB = "#6e727e", GRATE = "#25272e";
+  S.box(SX0 - XL, 0.32, 0.25, KERB, (XL + SX0) / 2, G + 0.16, BAY0 - 0.125); S.box(XR - SX1, 0.32, 0.25, KERB, (XR + SX1) / 2, G + 0.16, BAY0 - 0.125);
+  S.box(XR - XL, 0.32, 0.25, KERB, (XL + XR) / 2, G + 0.16, NB1 + 0.125);
+  S.box(0.25, 0.32, BAY0 - SZ0, KERB, SX0 - 0.125, G + 0.16, (BAY0 + SZ0) / 2); S.box(0.25, 0.32, BAY0 - SZ0, KERB, SX1 + 0.125, G + 0.16, (BAY0 + SZ0) / 2);
+  for (const x of [-104, -78, -52, -28.5, -3.7, 20]) { S.box(0.9, 0.02, 0.4, GRATE, x, G + 0.11, BAY0 + 0.3); S.box(0.9, 0.02, 0.4, GRATE, x + 9, G + 0.11, NB1 - 0.3); }
+  for (const [x, z] of [[-90, LANE_A], [-44, LANE_B], [-8, LANE_A + 0.6], [30, LANE_B]]) S.cyl(0.6, 0.02, "#2e3039", x, G + 0.105, z, "y", 8);
+  for (let x = XL + 2; x < XR; x += 3) { S.box(0.06, 0.02, 2.8, "#7f838d", x, G + 0.31, front + 1.5); S.box(0.06, 0.02, 2.8, "#7f838d", x, G + 0.31, NB1 + 1.5); }
+  for (const [x, z, w, d] of [[-70, LANE_A + 0.5, 5, 1.2], [8, LANE_A - 0.3, 6, 1.0], [-110, LANE_B + 0.3, 4, 1.1]]) S.box(w, 0.005, d, "#393c46", x, G + 0.1025, z);
+
   // street lamps (the head glows and throws a pool at night)
   const lamp = (x, z, dz) => {
     S.box(0.2, 6.6, 0.2, POST, x, G + 3.6, z); S.box(0.16, 0.16, 1.9, POST, x, G + 6.85, z + 0.85 * dz); S.box(0.5, 0.18, 0.8, "#3a3d4c", x, G + 6.82, z + 1.7 * dz);
-    SG.box(0.4, 0.1, 0.62, WARM, x, G + 6.7, z + 1.7 * dz); P.cyl(4.4, 0.02, "#ffcf87", x, G + 0.34, z + 2.1 * dz, "y", 14);
+    SG.box(0.4, 0.1, 0.62, WARM, x, G + 6.7, z + 1.7 * dz); pool(4.4, x, G + 0.34, z + 2.1 * dz);
   };
   for (const x of [-114, -98, -82, -66, -50, -36.6, -23.2, -11.5, 0.2]) lamp(x, BAY0 - 0.45, 1);
   for (const x of [-120, -104, -88, -73, -58, -34, BAYS[2] - 2.6, BAYS[6] + 4.2, 26]) lamp(x, NB1 + 0.45, -1); // from this camera a post hides what is up and to its left, so these two stand clear of the Jeep and the CR-V
-  for (const z of [-30, -14]) { S.box(0.2, 6.6, 0.2, POST, SX0 - 0.45, G + 3.6, z); S.box(1.9, 0.16, 0.16, POST, SX0 + 0.4, G + 6.85, z); SG.box(0.62, 0.1, 0.4, WARM, SX0 + 1.25, G + 6.7, z); P.cyl(4.2, 0.02, "#ffcf87", SX0 + 1.7, G + 0.14, z, "y", 14); }
+  for (const z of [-30, -14]) { S.box(0.2, 6.6, 0.2, POST, SX0 - 0.45, G + 3.6, z); S.box(1.9, 0.16, 0.16, POST, SX0 + 0.4, G + 6.85, z); SG.box(0.62, 0.1, 0.4, WARM, SX0 + 1.25, G + 6.7, z); pool(4.2, SX0 + 1.7, G + 0.14, z); }
 
   // trees
   const tree = (x, z, k = 1) => { S.box(0.36, 2.6 * k, 0.36, "#5a3d2a", x, G + 0.3 + 1.3 * k, z); S.box(2.6, 2.2, 2.6, "#2f6b3a", x, G + 0.3 + 2.6 * k + 1.0, z); S.box(1.7, 1.1, 1.7, "#3f8448", x + 0.25, G + 0.3 + 2.6 * k + 2.5, z - 0.2); };
@@ -91,7 +102,11 @@ export async function buildStreet({ scene, grad, G, front, right, light, pause =
 
   // a strip of park across the road (low things only: this is the edge nearest the camera)
   S.box(XR - XL, 0.24, 9, "#3c6b3b", (XL + XR) / 2, G + 0.12, NB1 + 7.5); S.box(XR - XL, 0.9, 0.5, "#2f5a33", (XL + XR) / 2, G + 0.6, NB1 + 3.3);
-  for (let x = XL + 5; x < XR; x += 13) { S.box(0.9, 0.5, 0.9, "#d9a441", x, G + 0.45, NB1 + 6 + (x % 3)); S.box(0.7, 0.4, 0.7, "#c0644f", x + 4.5, G + 0.4, NB1 + 8.5 - (x % 2)); }
+  for (let x = XL + 5; x < XR; x += 13) { // a flower bed in a timber edge, and a shrub in a terracotta pot
+    const z1 = NB1 + 6 + (x % 3) * 0.5, z2 = NB1 + 8.5 - (x % 2), fc = ["#d9a441", "#e07a8a", "#f1e9d2"][Math.abs(x) % 3];
+    S.box(2.2, 0.3, 1.1, "#7a5a3c", x, G + 0.3, z1); S.box(2.0, 0.32, 0.9, "#4a3526", x, G + 0.31, z1); S.box(1.8, 0.2, 0.7, "#3f8448", x, G + 0.5, z1);
+    for (const dx of [-0.6, 0, 0.6]) S.box(0.3, 0.2, 0.3, fc, x + dx, G + 0.65, z1 + (dx ? 0.12 : -0.12));
+    S.cyl(0.38, 0.5, "#b5603f", x + 4.5, G + 0.45, z2, "y", 8); S.box(0.9, 0.6, 0.9, "#2f6b3a", x + 4.5, G + 0.95, z2); S.box(0.24, 0.2, 0.24, "#c0644f", x + 4.7, G + 1.3, z2 - 0.1); }
 
   // ...and it's a proper park: a path, trees, benches, a pond and a playground (nothing tall near the two cars)
   S.box(XR - XL, 0.02, 0.8, "#c9b48a", (XL + XR) / 2, G + 0.25, NB1 + 6.4);
@@ -292,17 +307,24 @@ export async function buildStreet({ scene, grad, G, front, right, light, pause =
     b.box(6.8, 0.9, 2.8, c, 0, 0.85, 0); b.box(3.3, 0.8, 2.6, c, -0.3, 1.7, 0); b.box(2.9, 0.55, 2.64, GLASS, -0.3, 1.74, 0);
     b.box(0.1, 0.55, 2.2, GLASS, 1.37, 1.72, 0); b.box(0.1, 0.55, 2.2, GLASS, -1.97, 1.72, 0);
     for (const s of [-1, 1]) { b.box(0.1, 0.22, 0.6, LAMP, 3.4, 1.0, s * 0.95); b.box(0.1, 0.22, 0.6, TAIL, -3.4, 1.0, s * 0.95); g.box(0.12, 0.22, 0.6, HEAD, 3.42, 1.0, s * 0.95); g.box(0.12, 0.22, 0.6, RED, -3.42, 1.0, s * 0.95); }
+    for (const s of [-1, 1]) b.box(0.3, 0.3, 2.86, DARK, s * 3.4, 0.62, 0); // bumpers
+    b.box(0.06, 0.18, 1.0, DARK, 3.43, 1.0, 0); b.box(0.04, 0.16, 0.6, "#e8e6dc", -3.56, 0.62, 0); // grille, plate
+    b.box(0.05, 0.75, 2.82, DARK, 0.35, 0.88, 0); b.box(6.2, 0.1, 2.83, DARK, 0, 0.46, 0); // door seam, sill
     wheels(b, [2.1, -2.1], 1.36, 0.5);
   };
   const van = (c) => (b, g) => {
     b.box(7.4, 2.5, 2.9, c, 0, 1.75, 0); b.box(5.6, 0.8, 2.94, GLASS, -0.3, 2.35, 0); b.box(0.1, 0.9, 2.5, GLASS, 3.71, 2.3, 0);
     for (const s of [-1, 1]) { b.box(0.1, 0.26, 0.5, LAMP, 3.71, 1.1, s * 1.05); b.box(0.1, 0.5, 0.3, TAIL, -3.71, 1.5, s * 1.25); g.box(0.12, 0.26, 0.5, HEAD, 3.73, 1.1, s * 1.05); g.box(0.12, 0.5, 0.3, RED, -3.73, 1.5, s * 1.25); }
+    for (const s of [-1, 1]) b.box(0.3, 0.35, 2.96, DARK, s * 3.7, 0.72, 0); // bumpers
+    b.box(0.06, 0.3, 1.3, DARK, 3.73, 1.1, 0); b.box(0.04, 0.16, 0.6, "#e8e6dc", -3.86, 0.72, 0); // grille, plate
+    b.box(0.05, 1.3, 2.96, DARK, 1.3, 1.25, 0); b.box(0.05, 1.3, 2.96, DARK, -0.9, 1.25, 0); // sliding-door seams
     wheels(b, [2.4, -2.3], 1.4, 0.52);
   };
   const bus = (b, g, c = "#c2362c") => {
     b.box(14.5, 4.2, 4, c, 0, 2.8, 0); b.box(14.54, 0.55, 4.04, "#f1e9d2", 0, 2.1, 0);
     b.box(12.6, 1.35, 4.06, GLASS, -0.4, 3.6, 0); for (let x = -6; x <= 5; x += 2.2) b.box(0.22, 1.35, 4.08, c, x, 3.6, 0);
-    b.box(0.1, 2.0, 3.5, GLASS, 7.26, 3.3, 0); b.box(0.12, 0.5, 2.4, "#f1e9d2", 7.27, 4.55, 0);
+    b.box(0.1, 2.0, 3.5, GLASS, 7.26, 3.3, 0); b.box(0.12, 0.5, 2.4, "#1d1f24", 7.27, 4.55, 0); b.box(0.13, 0.16, 1.7, "#e8a33a", 7.28, 4.55, 0); // destination board
+    b.box(0.06, 0.5, 1.7, DARK, 7.27, 1.45, 0); b.box(1.2, 2.3, 4.08, GLASS, 5.6, 1.95, 0); b.box(0.08, 2.3, 4.1, DARK, 5.6, 1.95, 0); // grille, door
     b.box(0.3, 0.4, 4.04, DARK, 7.2, 0.9, 0); b.box(0.3, 0.4, 4.04, DARK, -7.2, 0.9, 0);
     for (const s of [-1, 1]) { b.box(0.1, 0.3, 0.6, LAMP, 7.27, 1.4, s * 1.4); b.box(0.1, 0.4, 0.4, TAIL, -7.27, 1.6, s * 1.6); g.box(0.12, 0.3, 0.6, HEAD, 7.29, 1.4, s * 1.4); g.box(0.12, 0.4, 0.4, RED, -7.29, 1.6, s * 1.6); }
     g.box(12.6, 1.35, 4.07, WARM, -0.4, 3.6, 0); g.box(0.14, 0.5, 2.4, "#ffb347", 7.29, 4.55, 0);
@@ -316,7 +338,7 @@ export async function buildStreet({ scene, grad, G, front, right, light, pause =
     b.box(0.1, 1.05, 1.8, GLASS, 0.72, 2.0, 0); b.box(0.12, 1.3, 2.06, top, -1.94, 2.05, 0); b.box(3.0, 0.16, 2.2, top, -0.55, 2.78, 0);
     for (const s of [-1, 1]) { b.box(0.1, 1.25, 0.1, top, 0.72, 2.1, s * 0.95); b.box(2.0, 0.08, 0.06, "#8d949c", -0.75, 1.9, s * 1.04); b.box(2.0, 0.08, 0.06, "#8d949c", -0.75, 1.6, s * 1.04);
       b.box(0.1, 0.22, 0.3, TAIL, -2.0, 1.0, s * 0.8); g.box(0.12, 0.22, 0.3, RED, -2.02, 1.0, s * 0.8); b.cyl(0.42, 0.3, TYRE, -1.35, 0.42, s * 1.0, "z", 10); }
-    b.box(0.1, 0.24, 0.34, LAMP, 2.06, 1.1, 0); g.box(0.12, 0.24, 0.34, HEAD, 2.08, 1.1, 0); b.cyl(0.42, 0.3, TYRE, 1.9, 0.42, 0, "z", 10);
+    b.box(0.18, 0.12, 0.9, "#8d949c", 2.08, 0.62, 0); b.box(0.1, 0.24, 0.34, LAMP, 2.06, 1.1, 0); g.box(0.12, 0.24, 0.34, HEAD, 2.08, 1.1, 0); b.cyl(0.42, 0.3, TYRE, 1.9, 0.42, 0, "z", 10);
   };
 
   const vehicle = (build) => {
@@ -333,7 +355,7 @@ export async function buildStreet({ scene, grad, G, front, right, light, pause =
   park(sedan("#3a6ea5"), BAYS[1], BAY0 + 3.8, IN); park(van("#eceff1"), BAYS[4], BAY0 + 3.9, IN); const bmwCar = parked(park(bmw, BAYS[6], BAY0 + 3.9, OUT, M)); // an easter egg on the building side
   const cngs = [park(cng, SX0 + 1.4, -3, OUT), park(cng, SX0 + 1.4, -8.2, OUT)]; park(sedan("#8a8f99"), SX0 + 1.6, -19, OUT); // a CNG stand on the side road
   const starLamp = light; starLamp.position.set(BAYS[3], G + 6.4, NB0 + 5.2); // real light on the two stars
-  P.cyl(5.2, 0.02, "#ffcf87", BAYS[3], G + 0.14, NB0 + 4.2, "y", 16); // and its pool on the tarmac
+  pool(5.2, BAYS[3], G + 0.14, NB0 + 4.2, 16); // and its pool on the tarmac
 
   S.mesh(lit); nightOnly.push(SG.mesh(glowMat), P.mesh(hazeMat)); // all the static street: three draw calls
 
