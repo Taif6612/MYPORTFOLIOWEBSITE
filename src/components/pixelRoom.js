@@ -149,7 +149,7 @@ void main(){
   for (let i = 0; i < 7; i++) box(6.3, 0.012, 0.03, C.plank, -0.15, 0.006, -3 + i * 0.92);
   box(0.3, 5.6, 6.3, C.wall2, -3.15, 2.8, -0.15);
   const WX0 = 0.7, WX1 = 2.7, WY0 = 2.4, WY1 = 4.4; // window opening in the back wall
-  box(4, 5.6, 0.3, C.wall, -1.45, 2.8, -3.15);
+  box(WX0 + 3.3, 5.6, 0.3, C.wall, (WX0 - 3.3) / 2, 2.8, -3.15); // reaches the window opening (it stopped 0.15 short: a hole)
   box(3 - WX1, 5.6, 0.3, C.wall, (WX1 + 3) / 2, 2.8, -3.15);
   box(WX1 - WX0, WY0, 0.3, C.wall, (WX0 + WX1) / 2, WY0 / 2, -3.15);
   box(WX1 - WX0, 5.6 - WY1, 0.3, C.wall, (WX0 + WX1) / 2, (WY1 + 5.6) / 2, -3.15);
